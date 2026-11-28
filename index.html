@@ -38,6 +38,8 @@
 
     /* Chat */
     #chat-box { flex: 1; overflow-y: auto; padding: 12px 12px 8px; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch; }
+    #load-more-btn { align-self: center; background: rgba(240,242,245,.94); color: var(--theme-main); border: 1px solid rgba(0,0,0,.08); border-radius: 16px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; margin: 2px 0 10px; cursor: pointer; display: none; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    #load-more-btn:active { transform: scale(.96); }
     .msg-group { display: flex; flex-direction: column; margin-bottom: 2px; }
     .msg-group.new-block { margin-top: 10px; }
     .msg-group.me { align-items: flex-end; }
@@ -178,6 +180,7 @@
   <input type="file" id="img-input" accept="image/*" hidden />
 
   <div id="chat-box">
+    <button type="button" id="load-more-btn">↑ Tải thêm tin nhắn cũ</button>
     <div id="messages-container"></div>
     <div id="typing-bubble-row"><div class="mini-avatar" id="typing-avatar">E</div><div class="typing-dots"><span></span><span></span><span></span></div></div>
   </div>
@@ -259,7 +262,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, updateDoc, getDoc, runTransaction, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, updateDoc, getDoc, runTransaction, query, orderBy, limitToLast, endBefore, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const $ = id => document.getElementById(id);
     const db = getFirestore(initializeApp({
@@ -273,11 +276,16 @@
     }));
     const messagesRef = collection(db, "messages");
     const roomDocRef = doc(db, "settings", "room");
+    const tkbLockRef = doc(db, "settings", "tkb_lock");
     const callDocRef = doc(db, "calls", "active");
 
+    const MSG_LIMIT = 200;
     let currentRole = localStorage.getItem("chat_role") || "Anh";
-    let allMessages = [], isInitialLoad = true, lastNotifiedMsgId = localStorage.getItem("last_notified_id") || "";
-    let room = { nameAnh: "Anh", nameEm: "Em", themeIndex: 0, bgImage: "", typingAnh: 0, typingEm: 0, lastSeenAnh: 0, lastSeenEm: 0, onlineAnh: false, onlineEm: false, lastTkbNotifyDate: "", wokeAnh: "", wokeEm: "" };
+    let liveMessages = [], olderMessages = [], allMessages = [];
+    let oldestDocSnap = null, hasMoreOlder = false, loadingOlder = false;
+    let isInitialLoad = true, lastNotifiedMsgId = localStorage.getItem("last_notified_id") || "";
+    let lastTkbTargetSent = localStorage.getItem("tkb_sent_target") || "";
+    let room = { nameAnh: "Anh", nameEm: "Em", themeIndex: 0, bgImage: "", typingAnh: 0, typingEm: 0, lastSeenAnh: 0, lastSeenEm: 0, onlineAnh: false, onlineEm: false, wokeAnh: "", wokeEm: "" };
 
     // TKB rút gọn (0: CN, 1..6: T2..T7)
     const TIMES = ["", "09:20–10:50", "11:00–12:30", "13:20–14:50", "15:00–16:30"];
@@ -314,15 +322,20 @@
       try { window.webkit?.messageHandlers?.alarmBridge?.postMessage(payload); } catch {}
     };
 
-    const buildTomorrowTKB = () => {
-      const t = new Date(); t.setDate(t.getDate() + 1);
-      const d = t.getDay(), days = ["Chủ Nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"];
+    const buildTKBForDate = (targetDate, label = "NGÀY MAI") => {
+      const d = targetDate.getDay(), days = ["Chủ Nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"];
       const pad = n => String(n).padStart(2, "0");
       const fmt = p => {
         const list = p.days[d] || [];
         return `👤 ${p.name}\nCó ${list.length} tiết` + (list.length ? "\n" + list.map(([i, m]) => `• Tiết ${i}${p.showTime && TIMES[i] ? ` (${TIMES[i]})` : ""}: ${m}`).join("\n") : "");
       };
-      return `📅 LỊCH HỌC NGÀY MAI (${days[d]}, ngày ${pad(t.getDate())}/${pad(t.getMonth()+1)}/${t.getFullYear()})\n\n${fmt(TKB.anh)}\n\n${fmt(TKB.em)}`;
+      return `📅 LỊCH HỌC ${label} (${days[d]}, ngày ${pad(targetDate.getDate())}/${pad(targetDate.getMonth()+1)}/${targetDate.getFullYear()})\n\n${fmt(TKB.anh)}\n\n${fmt(TKB.em)}`;
+    };
+
+    const buildTomorrowTKB = () => {
+      const t = new Date();
+      t.setDate(t.getDate() + 1);
+      return buildTKBForDate(t, "NGÀY MAI");
     };
 
     // Báo thức buổi sáng theo TKB tiết 1 (Anh 08:10, Em 08:30)
@@ -449,7 +462,7 @@
 
     const formatActive = (ms, online) => {
       const diff = Date.now() - ms;
-      if (online && ms && diff < 40000) return { online: true, text: "Đang hoạt động" };
+      if (online && ms && diff < 45000) return { online: true, text: "Đang hoạt động" };
       if (!ms) return { online: false, text: "Ngoại tuyến" };
       const m = Math.floor(diff / 60000);
       if (m < 1) return { online: false, text: "Hoạt động vừa xong" };
@@ -483,7 +496,8 @@
       $("typing-bubble-row").style.display = isTyping ? "flex" : "none";
       $("partner-status").textContent = isTyping ? "Đang nhập..." : act.text;
       $("partner-status").style.color = isTyping ? main : (act.online ? "#31a24c" : "#65676b");
-      if (isTyping) $("chat-box").scrollTop = $("chat-box").scrollHeight;
+      const cb = $("chat-box");
+      if (isTyping && cb.scrollHeight - cb.scrollTop - cb.clientHeight < 140) cb.scrollTop = cb.scrollHeight;
     };
 
     // Âm thanh & Thông báo
@@ -520,8 +534,23 @@
     };
     $("inapp-toast").onclick = () => $("inapp-toast").classList.remove("show");
 
-    // Hiển thị tin nhắn
-    const renderMessages = () => {
+    // Ghép & hiển thị tin nhắn (tối đa 200 tin gần nhất + tải thêm tin cũ)
+    const mergeMessages = () => {
+      const seenIds = new Set();
+      const merged = [];
+      for (const m of [...olderMessages, ...liveMessages]) {
+        if (!seenIds.has(m.id)) {
+          seenIds.add(m.id);
+          merged.push(m);
+        }
+      }
+      allMessages = merged;
+      $("load-more-btn").style.display = hasMoreOlder ? "inline-block" : "none";
+    };
+
+    const renderMessages = (preserveScroll = false) => {
+      const chatBox = $("chat-box");
+      const prevTop = chatBox.scrollTop;
       const box = $("messages-container");
       box.innerHTML = "";
       const lastMyIdx = allMessages.map(m => m.sender).lastIndexOf(currentRole);
@@ -568,14 +597,41 @@
         if (meta.textContent) grp.appendChild(meta);
         box.appendChild(grp);
       });
-      $("chat-box").scrollTop = $("chat-box").scrollHeight;
+      chatBox.scrollTop = preserveScroll ? prevTop : chatBox.scrollHeight;
     };
 
-    // Presence & Nhắc lịch 23:00 (khóa transaction: chỉ gửi đúng 1 lần/ngày trừ khi bấm thủ công)
+    $("load-more-btn").onclick = async () => {
+      if (loadingOlder || !oldestDocSnap) return;
+      loadingOlder = true;
+      $("load-more-btn").textContent = "Đang tải...";
+      try {
+        const q = query(messagesRef, orderBy("timestamp", "asc"), endBefore(oldestDocSnap), limitToLast(100));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+          hasMoreOlder = false;
+        } else {
+          const olderBatch = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          olderMessages = [...olderBatch, ...olderMessages];
+          oldestDocSnap = snap.docs[0];
+          hasMoreOlder = snap.docs.length >= 100;
+        }
+        const chatBox = $("chat-box");
+        const prevHeight = chatBox.scrollHeight;
+        const prevTop = chatBox.scrollTop;
+        mergeMessages();
+        renderMessages(true);
+        chatBox.scrollTop = prevTop + (chatBox.scrollHeight - prevHeight);
+      } catch {} finally {
+        loadingOlder = false;
+        $("load-more-btn").textContent = "↑ Tải thêm tin nhắn cũ";
+      }
+    };
+
+    // Presence & Nhắc lịch 23:00 (khóa riêng tại settings/tkb_lock + tự gửi bù 00:00–07:59 nếu tối qua chưa mở app)
     const setPresence = on => updateRoom({ ["lastSeen" + currentRole]: Date.now(), ["online" + currentRole]: on });
     const markSeen = () => {
       if (document.hidden) return;
-      allMessages.forEach(m => {
+      liveMessages.forEach(m => {
         if (m.sender !== currentRole && m.sender !== "SYSTEM" && !m.seen) updateDoc(doc(db, "messages", m.id), { seen: true }).catch(() => {});
       });
     };
@@ -589,52 +645,89 @@
         return;
       }
       const now = new Date();
-      if (now.getHours() !== 23) return;
-      const key = getDateKey(now);
-      if (tkbChecking || room.lastTkbNotifyDate === key || localStorage.getItem("tkb_sent_date") === key) return;
+      const h = now.getHours();
+      let targetDate = null, label = "NGÀY MAI";
+      if (h === 23) {
+        targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        label = "NGÀY MAI";
+      } else if (h < 8) {
+        targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        label = "HÔM NAY";
+      } else {
+        return;
+      }
+
+      const targetKey = getDateKey(targetDate);
+      if (tkbChecking || lastTkbTargetSent === targetKey || localStorage.getItem("tkb_sent_target") === targetKey) return;
       tkbChecking = true;
       try {
-        const tkbMsgRef = doc(db, "messages", `tkb-${key}`);
+        const tkbMsgRef = doc(db, "messages", `tkb-${targetKey}`);
         await runTransaction(db, async tx => {
-          const [roomSnap, msgSnap] = await Promise.all([tx.get(roomDocRef), tx.get(tkbMsgRef)]);
-          if (roomSnap.data()?.lastTkbNotifyDate === key || msgSnap.exists()) return;
-          tx.set(roomDocRef, { lastTkbNotifyDate: key }, { merge: true });
-          tx.set(tkbMsgRef, { sender: "SYSTEM", type: "schedule", text: buildTomorrowTKB(), seen: true, timestamp: serverTimestamp() });
+          const [lockSnap, msgSnap] = await Promise.all([tx.get(tkbLockRef), tx.get(tkbMsgRef)]);
+          if (lockSnap.data()?.lastTargetDate === targetKey || msgSnap.exists()) return;
+          tx.set(tkbLockRef, { lastTargetDate: targetKey, sentAt: Date.now() }, { merge: true });
+          tx.set(tkbMsgRef, { sender: "SYSTEM", type: "schedule", text: buildTKBForDate(targetDate, label), seen: true, timestamp: serverTimestamp() });
         });
-        room.lastTkbNotifyDate = key;
-        localStorage.setItem("tkb_sent_date", key);
+        lastTkbTargetSent = targetKey;
+        localStorage.setItem("tkb_sent_target", targetKey);
       } catch {} finally {
         tkbChecking = false;
       }
     };
 
     setPresence(true);
-    setInterval(() => { applyUI(); if (!document.hidden) setPresence(true); checkDailyTKB(false); checkMorningAlarm(); }, 5000);
+    checkDailyTKB(false);
+    setInterval(() => { if (!document.hidden) setPresence(true); checkDailyTKB(false); }, 20000);
+    setInterval(checkMorningAlarm, 5000);
     setInterval(applyUI, 2500);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) setPresence(false);
-      else { document.title = "Mét sê gi"; setPresence(true); markSeen(); checkMorningAlarm(); syncNativeAlarm(false); }
+      else { document.title = "Mét sê gi"; setPresence(true); markSeen(); checkDailyTKB(false); checkMorningAlarm(); syncNativeAlarm(false); }
     });
     window.addEventListener("beforeunload", () => setPresence(false));
 
     onSnapshot(roomDocRef, snap => {
       if (snap.exists()) {
+        const prevAnh = room.nameAnh, prevEm = room.nameEm;
         room = { ...room, ...snap.data() };
-        if (room.lastTkbNotifyDate) localStorage.setItem("tkb_sent_date", room.lastTkbNotifyDate);
         if (room.wokeAnh) localStorage.setItem("woke_Anh", room.wokeAnh);
         if (room.wokeEm) localStorage.setItem("woke_Em", room.wokeEm);
-        applyUI(); renderMessages(); checkDailyTKB(false); checkMorningAlarm(); syncNativeAlarm(false);
+        applyUI();
+        if (room.nameAnh !== prevAnh || room.nameEm !== prevEm) renderMessages(true);
+        checkMorningAlarm(); syncNativeAlarm(false);
       }
     });
-    onSnapshot(query(messagesRef, orderBy("timestamp", "asc")), snap => {
+    onSnapshot(query(messagesRef, orderBy("timestamp", "asc"), limitToLast(MSG_LIMIT)), snap => {
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (list.length === 0) {
+        olderMessages = [];
+        oldestDocSnap = null;
+        hasMoreOlder = false;
+      } else if (!olderMessages.length) {
+        oldestDocSnap = snap.docs[0] || null;
+        hasMoreOlder = snap.docs.length >= MSG_LIMIT;
+      } else if (liveMessages.length > 0) {
+        const newIds = new Set(list.map(m => m.id));
+        const dropped = liveMessages.filter(m => !newIds.has(m.id));
+        if (dropped.length) olderMessages = [...olderMessages, ...dropped];
+      }
+
       const latest = list[list.length - 1];
-      if (!isInitialLoad && latest && latest.id !== lastNotifiedMsgId && latest.sender !== currentRole) {
+      const isNewMsg = !isInitialLoad && latest && latest.id !== lastNotifiedMsgId;
+      if (isNewMsg && latest.sender !== currentRole) {
         lastNotifiedMsgId = latest.id;
         localStorage.setItem("last_notified_id", latest.id);
         alertIncoming(latest);
-      } else if (latest) lastNotifiedMsgId = latest.id;
-      isInitialLoad = false; allMessages = list; renderMessages(); markSeen();
+      } else if (latest) {
+        lastNotifiedMsgId = latest.id;
+      }
+      const chatBox = $("chat-box");
+      const shouldScroll = isInitialLoad || isNewMsg || (chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 120);
+      isInitialLoad = false;
+      liveMessages = list;
+      mergeMessages();
+      renderMessages(!shouldScroll);
+      markSeen();
     });
 
     // Bottom Sheet & Cài đặt
@@ -648,7 +741,7 @@
       currentRole = r;
       localStorage.setItem("chat_role", r);
       setPresence(true);
-      applyUI(); renderMessages(); markSeen();
+      applyUI(); renderMessages(false); markSeen();
       checkMorningAlarm();
       syncNativeAlarm(true);
     };
@@ -679,6 +772,8 @@
       if (!confirm("Xóa sạch toàn bộ cuộc trò chuyện của cả 2 người?")) return;
       const snap = await getDocs(messagesRef);
       await Promise.all(snap.docs.map(d => deleteDoc(doc(db, "messages", d.id))));
+      olderMessages = []; liveMessages = []; allMessages = []; oldestDocSnap = null; hasMoreOlder = false;
+      mergeMessages(); renderMessages(false);
       closeSheet();
     };
 
