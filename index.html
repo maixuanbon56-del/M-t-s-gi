@@ -69,8 +69,9 @@
     @keyframes mType { 0%,60%,100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
 
     /* Footer */
-    footer { background: rgba(255,255,255,.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); display: flex; align-items: flex-end; gap: 8px; border-top: .5px solid rgba(0,0,0,.08); }
+    footer { background: rgba(255,255,255,.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); display: flex; align-items: flex-end; gap: 6px; border-top: .5px solid rgba(0,0,0,.08); }
     .action-icon, #send-btn { background: transparent; border: none; width: 34px; height: 36px; display: flex; align-items: center; justify-content: center; color: var(--theme-main); cursor: pointer; flex-shrink: 0; }
+    .action-icon:active, #send-btn:active { transform: scale(.88); }
     #send-btn { font-size: 20px; }
     .input-pill { flex: 1; min-width: 0; background: #f0f2f5; border-radius: 20px; padding: 7px 14px; display: flex; align-items: center; min-height: 36px; }
     #msg-input { width: 100%; border: none; background: transparent; font-size: 16px; line-height: 1.35; outline: none; color: #050505; resize: none; max-height: 96px; }
@@ -190,6 +191,9 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
     </button>
     <div class="input-pill"><textarea id="msg-input" rows="1" placeholder="Nhắn tin..."></textarea></div>
+    <button type="button" class="action-icon" id="tkb-today-btn" title="Gửi TKB hôm nay">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zM7 12h5v5H7z"/></svg>
+    </button>
     <button type="button" id="send-btn" title="Gửi">❤️</button>
   </footer>
 
@@ -209,7 +213,7 @@
     <div class="sheet-section">
       <button type="button" class="menu-btn" id="notif-perm-btn"><span>🔔 Bật thông báo & âm thanh tin nhắn</span><span id="notif-status-text" style="color:var(--theme-main);font-size:13px;">Bật</span></button>
       <button type="button" class="menu-btn" id="test-alarm-btn"><span>⏰ Báo thức tiết 1 (Bấm để test 8s)</span><span id="alarm-info-text" style="color:var(--theme-main);font-size:12.5px;">08:10</span></button>
-      <button type="button" class="menu-btn" id="send-tkb-now-btn"><span>📅 Gửi ngay lịch học ngày mai vào chat</span><span style="color:var(--theme-main);font-size:13px;">23:00 Tự động</span></button>
+      <button type="button" class="menu-btn" id="send-tkb-now-btn"><span>📅 Gửi ngay TKB ngày mai & ngày mốt</span><span style="color:var(--theme-main);font-size:13px;">23:00 Tự động</span></button>
       <button type="button" class="menu-btn" id="rename-btn"><span>✏️ Đổi biệt danh Anh / Em</span><span id="rename-preview" style="color:#65676b;font-size:13px;">Anh & Em</span></button>
       <button type="button" class="menu-btn" id="bg-btn"><span>🖼️ Đổi ảnh nền cuộc trò chuyện</span><span style="color:var(--theme-main);font-size:13px;">Chọn ảnh</span></button>
       <button type="button" class="menu-btn" id="remove-bg-btn" style="display:none;"><span>🧹 Gỡ ảnh nền hiện tại</span></button>
@@ -262,7 +266,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, updateDoc, getDoc, runTransaction, query, orderBy, limitToLast, endBefore, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, updateDoc, getDoc, runTransaction, query, orderBy, limitToLast, endBefore, onSnapshot, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const $ = id => document.getElementById(id);
     const db = getFirestore(initializeApp({
@@ -284,7 +288,7 @@
     let liveMessages = [], olderMessages = [], allMessages = [];
     let oldestDocSnap = null, hasMoreOlder = false, loadingOlder = false;
     let isInitialLoad = true, lastNotifiedMsgId = localStorage.getItem("last_notified_id") || "";
-    let lastTkbTargetSent = localStorage.getItem("tkb_sent_target") || "";
+    let lastTkbNightSent = localStorage.getItem("tkb_sent_night23") || "";
     let room = { nameAnh: "Anh", nameEm: "Em", themeIndex: 0, bgImage: "", typingAnh: 0, typingEm: 0, lastSeenAnh: 0, lastSeenEm: 0, onlineAnh: false, onlineEm: false, wokeAnh: "", wokeEm: "" };
 
     // TKB rút gọn (0: CN, 1..6: T2..T7)
@@ -316,26 +320,21 @@
     };
 
     const getDateKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    const addDays = (base, offset) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
     const getPersonTKB = role => role === "Anh" ? TKB.anh : TKB.em;
     const getPeriod1 = (role, dayOfWeek) => (getPersonTKB(role).days[dayOfWeek] || []).find(([period]) => period === 1) || null;
     const postToNative = payload => {
       try { window.webkit?.messageHandlers?.alarmBridge?.postMessage(payload); } catch {}
     };
 
-    const buildTKBForDate = (targetDate, label = "NGÀY MAI") => {
+    const buildTKBForDate = targetDate => {
       const d = targetDate.getDay(), days = ["Chủ Nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"];
       const pad = n => String(n).padStart(2, "0");
       const fmt = p => {
         const list = p.days[d] || [];
         return `👤 ${p.name}\nCó ${list.length} tiết` + (list.length ? "\n" + list.map(([i, m]) => `• Tiết ${i}${p.showTime && TIMES[i] ? ` (${TIMES[i]})` : ""}: ${m}`).join("\n") : "");
       };
-      return `📅 LỊCH HỌC ${label} (${days[d]}, ngày ${pad(targetDate.getDate())}/${pad(targetDate.getMonth()+1)}/${targetDate.getFullYear()})\n\n${fmt(TKB.anh)}\n\n${fmt(TKB.em)}`;
-    };
-
-    const buildTomorrowTKB = () => {
-      const t = new Date();
-      t.setDate(t.getDate() + 1);
-      return buildTKBForDate(t, "NGÀY MAI");
+      return `📅 TKB ${days[d]} (${pad(targetDate.getDate())}/${pad(targetDate.getMonth()+1)}/${targetDate.getFullYear()})\n\n${fmt(TKB.anh)}\n\n${fmt(TKB.em)}`;
     };
 
     // Báo thức buổi sáng theo TKB tiết 1 (Anh 08:10, Em 08:30)
@@ -560,7 +559,7 @@
           const lines = esc(msg.text || "").split("\n");
           const card = document.createElement("div");
           card.className = "schedule-card";
-          card.innerHTML = `<div class="schedule-card-header">${lines.shift() || "📅 Lịch học"}</div><div>${lines.join("<br>")}</div>`;
+          card.innerHTML = `<div class="schedule-card-header">${lines.shift() || "📅 TKB"}</div><div>${lines.join("<br>")}</div>`;
           return box.appendChild(card);
         }
         const isMe = msg.sender === currentRole;
@@ -627,7 +626,7 @@
       }
     };
 
-    // Presence & Nhắc lịch 23:00 (khóa riêng tại settings/tkb_lock + tự gửi bù 00:00–07:59 nếu tối qua chưa mở app)
+    // Presence & Nhắc lịch 23:00 mỗi ngày gửi 2 tin (Ngày mai + Ngày mốt, chống spam bằng tkb_lock)
     const setPresence = on => updateRoom({ ["lastSeen" + currentRole]: Date.now(), ["online" + currentRole]: on });
     const markSeen = () => {
       if (document.hidden) return;
@@ -636,40 +635,73 @@
       });
     };
 
+    const sendTodayTKB = async () => {
+      try {
+        await addDoc(messagesRef, {
+          sender: "SYSTEM",
+          type: "schedule",
+          text: buildTKBForDate(new Date()),
+          seen: true,
+          timestamp: serverTimestamp()
+        });
+      } catch {}
+    };
+
+    const sendNextTwoDaysTKB = async () => {
+      try {
+        const now = new Date();
+        const nowMs = Date.now();
+        await addDoc(messagesRef, {
+          sender: "SYSTEM",
+          type: "schedule",
+          text: buildTKBForDate(addDays(now, 1)),
+          seen: true,
+          timestamp: Timestamp.fromMillis(nowMs)
+        });
+        await addDoc(messagesRef, {
+          sender: "SYSTEM",
+          type: "schedule",
+          text: buildTKBForDate(addDays(now, 2)),
+          seen: true,
+          timestamp: Timestamp.fromMillis(nowMs + 1000)
+        });
+      } catch {}
+    };
+
     let tkbChecking = false;
     const checkDailyTKB = async (force = false) => {
-      if (force) {
-        try {
-          await addDoc(messagesRef, { sender: "SYSTEM", type: "schedule", text: buildTomorrowTKB(), seen: true, timestamp: serverTimestamp() });
-        } catch {}
-        return;
-      }
+      if (force) return sendNextTwoDaysTKB();
       const now = new Date();
-      const h = now.getHours();
-      let targetDate = null, label = "NGÀY MAI";
-      if (h === 23) {
-        targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-        label = "NGÀY MAI";
-      } else if (h < 8) {
-        targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        label = "HÔM NAY";
-      } else {
-        return;
-      }
+      if (now.getHours() !== 23) return;
 
-      const targetKey = getDateKey(targetDate);
-      if (tkbChecking || lastTkbTargetSent === targetKey || localStorage.getItem("tkb_sent_target") === targetKey) return;
+      const nightKey = getDateKey(now);
+      if (tkbChecking || lastTkbNightSent === nightKey || localStorage.getItem("tkb_sent_night23") === nightKey) return;
       tkbChecking = true;
       try {
-        const tkbMsgRef = doc(db, "messages", `tkb-${targetKey}`);
+        const d1Ref = doc(db, "messages", `tkb23-${nightKey}-d1`);
+        const d2Ref = doc(db, "messages", `tkb23-${nightKey}-d2`);
+        const nowMs = Date.now();
         await runTransaction(db, async tx => {
-          const [lockSnap, msgSnap] = await Promise.all([tx.get(tkbLockRef), tx.get(tkbMsgRef)]);
-          if (lockSnap.data()?.lastTargetDate === targetKey || msgSnap.exists()) return;
-          tx.set(tkbLockRef, { lastTargetDate: targetKey, sentAt: Date.now() }, { merge: true });
-          tx.set(tkbMsgRef, { sender: "SYSTEM", type: "schedule", text: buildTKBForDate(targetDate, label), seen: true, timestamp: serverTimestamp() });
+          const [lockSnap, d1Snap, d2Snap] = await Promise.all([tx.get(tkbLockRef), tx.get(d1Ref), tx.get(d2Ref)]);
+          if (lockSnap.data()?.lastNight23Sent === nightKey || d1Snap.exists() || d2Snap.exists()) return;
+          tx.set(tkbLockRef, { lastNight23Sent: nightKey, sentAt: nowMs }, { merge: true });
+          tx.set(d1Ref, {
+            sender: "SYSTEM",
+            type: "schedule",
+            text: buildTKBForDate(addDays(now, 1)),
+            seen: true,
+            timestamp: Timestamp.fromMillis(nowMs)
+          });
+          tx.set(d2Ref, {
+            sender: "SYSTEM",
+            type: "schedule",
+            text: buildTKBForDate(addDays(now, 2)),
+            seen: true,
+            timestamp: Timestamp.fromMillis(nowMs + 1000)
+          });
         });
-        lastTkbTargetSent = targetKey;
-        localStorage.setItem("tkb_sent_target", targetKey);
+        lastTkbNightSent = nightKey;
+        localStorage.setItem("tkb_sent_night23", nightKey);
       } catch {} finally {
         tkbChecking = false;
       }
@@ -677,8 +709,8 @@
 
     setPresence(true);
     checkDailyTKB(false);
-    setInterval(() => { if (!document.hidden) setPresence(true); checkDailyTKB(false); }, 20000);
-    setInterval(checkMorningAlarm, 5000);
+    setInterval(() => { if (!document.hidden) setPresence(true); }, 20000);
+    setInterval(() => { checkDailyTKB(false); checkMorningAlarm(); }, 5000);
     setInterval(applyUI, 2500);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) setPresence(false);
@@ -775,6 +807,15 @@
       olderMessages = []; liveMessages = []; allMessages = []; oldestDocSnap = null; hasMoreOlder = false;
       mergeMessages(); renderMessages(false);
       closeSheet();
+    };
+
+    // Nút icon lịch kế nút ❤️: ấn vào gửi ngay TKB của ngày hôm đó
+    let tkbBtnBusy = false;
+    $("tkb-today-btn").onclick = async () => {
+      if (tkbBtnBusy) return;
+      tkbBtnBusy = true;
+      await sendTodayTKB();
+      setTimeout(() => { tkbBtnBusy = false; }, 1200);
     };
 
     // Thông báo đẩy qua ntfy (khóa màn hình vẫn báo) & Gửi tin nhắn
