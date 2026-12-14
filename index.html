@@ -2,7 +2,11 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff2d55" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Mét sê gi" />
@@ -10,7 +14,7 @@
   <style>
     :root { --theme-main: #0084ff; --theme-grad: linear-gradient(135deg, #0099ff, #0066ff); }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    html, body { background: #fff; height: 100%; overflow: hidden; }
+    html, body { background: #fff; height: 100%; height: 100dvh; overflow: hidden; }
     body { display: flex; flex-direction: column; background-size: cover; background-position: center; background-repeat: no-repeat; }
 
     /* Thông báo nổi */
@@ -32,8 +36,8 @@
     .partner-info { display: flex; flex-direction: column; min-width: 0; }
     .partner-name { font-size: 15.5px; font-weight: 700; color: #050505; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .partner-status { font-size: 11.5px; color: #65676b; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .header-icon-btn { background: #f0f2f5; border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; color: var(--theme-main); cursor: pointer; }
+    .header-right { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .header-icon-btn { background: #f0f2f5; border: none; border-radius: 50%; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--theme-main); cursor: pointer; }
     .header-icon-btn:active { transform: scale(.92); }
 
     /* Chat */
@@ -70,7 +74,7 @@
 
     /* Footer */
     footer { background: rgba(255,255,255,.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); display: flex; align-items: flex-end; gap: 6px; border-top: .5px solid rgba(0,0,0,.08); }
-    .action-icon, #send-btn { background: transparent; border: none; width: 34px; height: 36px; display: flex; align-items: center; justify-content: center; color: var(--theme-main); cursor: pointer; flex-shrink: 0; }
+    .action-icon, #send-btn { background: transparent; border: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--theme-main); cursor: pointer; flex-shrink: 0; }
     .action-icon:active, #send-btn:active { transform: scale(.88); }
     #send-btn { font-size: 20px; }
     .input-pill { flex: 1; min-width: 0; background: #f0f2f5; border-radius: 20px; padding: 7px 14px; display: flex; align-items: center; min-height: 36px; }
@@ -137,6 +141,33 @@
     #alarm-confirm-btn:active { transform: scale(.94); }
     @keyframes alarmPulse { 0% { box-shadow: 0 0 0 0 rgba(255,115,105,.7), 0 14px 36px rgba(0,0,0,.4); } 70% { box-shadow: 0 0 0 26px rgba(255,115,105,0), 0 14px 36px rgba(0,0,0,.4); } 100% { box-shadow: 0 0 0 0 rgba(255,115,105,0), 0 14px 36px rgba(0,0,0,.4); } }
     .alarm-hint { margin-top: 18px; font-size: 13px; opacity: .7; }
+
+    /* Loading / trống / lỗi */
+    #chat-loading { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 20px; color: #65676b; font-size: 14px; text-align: center; }
+    .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(0,0,0,.1); border-top-color: var(--theme-main); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .skeleton-bubble { align-self: flex-start; width: 62%; height: 38px; border-radius: 20px; background: linear-gradient(90deg,#eef0f3 25%,#f7f8fa 50%,#eef0f3 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    .skeleton-bubble.me { align-self: flex-end; width: 48%; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+    #chat-empty { display: none; flex-direction: column; align-items: center; gap: 8px; padding: 64px 28px; text-align: center; color: #65676b; font-size: 15px; line-height: 1.5; }
+    #chat-empty .empty-heart { font-size: 52px; }
+    #chat-error { display: none; flex-direction: column; align-items: center; gap: 12px; padding: 48px 24px; text-align: center; color: #65676b; font-size: 14.5px; line-height: 1.5; }
+    #chat-error button { border: none; background: var(--theme-grad); color: #fff; font-weight: 700; font-size: 14.5px; padding: 11px 22px; border-radius: 22px; cursor: pointer; min-height: 44px; }
+    /* Mốc ngày */
+    .date-divider { align-self: center; background: rgba(240,242,245,.95); color: #65676b; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 12px; margin: 14px 0 6px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    /* Tin đang gửi / gửi lỗi */
+    .msg-group.pending .bubble { opacity: .55; }
+    .msg-group.failed .bubble { opacity: .75; outline: 1.5px solid #ff3b30; }
+    .send-state { font-size: 11.5px; color: #65676b; margin-top: 3px; padding: 1px 6px; background: rgba(255,255,255,.8); border-radius: 8px; }
+    .send-state.error { color: #ff3b30; font-weight: 600; }
+    .retry-btn { border: none; background: none; color: #ff3b30; font-weight: 700; font-size: 12px; cursor: pointer; padding: 6px 4px; min-height: 32px; }
+    .bubble img { cursor: zoom-in; }
+    /* Lightbox ảnh */
+    #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.94); z-index: 300; display: none; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center center; user-select: none; -webkit-user-select: none; }
+    #lightbox-close { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 14px; width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,.18); color: #fff; font-size: 19px; cursor: pointer; z-index: 2; }
+    #lightbox-save { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 18px); left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.18); color: #fff; font-weight: 600; font-size: 14px; padding: 11px 22px; border-radius: 22px; text-decoration: none; z-index: 2; }
   </style>
 </head>
 <body>
@@ -161,16 +192,16 @@
       <div class="partner-info"><div class="partner-name" id="partner-name">Em</div><div class="partner-status" id="partner-status">Đang kiểm tra...</div></div>
     </div>
     <div class="header-right">
-      <button type="button" class="header-icon-btn" id="open-cam-btn" title="Chụp ảnh">
+      <button type="button" class="header-icon-btn" id="open-cam-btn" aria-label="Chụp ảnh" title="Chụp ảnh">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
       </button>
-      <button type="button" class="header-icon-btn" id="audio-call-btn" title="Gọi thoại">
+      <button type="button" class="header-icon-btn" id="audio-call-btn" aria-label="Gọi thoại" title="Gọi thoại">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
       </button>
-      <button type="button" class="header-icon-btn" id="video-call-btn" title="Gọi video">
+      <button type="button" class="header-icon-btn" id="video-call-btn" aria-label="Gọi video" title="Gọi video">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
       </button>
-      <button type="button" class="header-icon-btn" id="open-settings-btn" title="Tùy chỉnh">
+      <button type="button" class="header-icon-btn" id="open-settings-btn" aria-label="Tùy chỉnh" title="Tùy chỉnh">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
       </button>
     </div>
@@ -181,20 +212,23 @@
   <input type="file" id="img-input" accept="image/*" hidden />
 
   <div id="chat-box">
+    <div id="chat-loading"><div class="spinner"></div><div>Đang tải tin nhắn...</div><div class="skeleton-bubble"></div><div class="skeleton-bubble me"></div><div class="skeleton-bubble"></div></div>
+    <div id="chat-empty"><div class="empty-heart">❤️</div><div>Chưa có tin nhắn nào.<br>Gửi lời chào đầu tiên nhé!</div></div>
+    <div id="chat-error"><div>😢 Không tải được tin nhắn.<br>Kiểm tra mạng rồi thử lại nhé.</div><button type="button" id="chat-retry-btn">Thử lại</button></div>
     <button type="button" id="load-more-btn">↑ Tải thêm tin nhắn cũ</button>
     <div id="messages-container"></div>
     <div id="typing-bubble-row"><div class="mini-avatar" id="typing-avatar">E</div><div class="typing-dots"><span></span><span></span><span></span></div></div>
   </div>
 
   <footer>
-    <button type="button" class="action-icon" id="img-btn" title="Chọn ảnh từ thư viện">
+    <button type="button" class="action-icon" id="img-btn" aria-label="Chọn ảnh từ thư viện" title="Chọn ảnh từ thư viện">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
     </button>
     <div class="input-pill"><textarea id="msg-input" rows="1" placeholder="Nhắn tin..."></textarea></div>
-    <button type="button" class="action-icon" id="tkb-today-btn" title="Gửi TKB hôm nay">
+    <button type="button" class="action-icon" id="tkb-today-btn" aria-label="Gửi TKB hôm nay" title="Gửi TKB hôm nay">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zM7 12h5v5H7z"/></svg>
     </button>
-    <button type="button" id="send-btn" title="Gửi">❤️</button>
+    <button type="button" id="send-btn" aria-label="Gửi tin nhắn" title="Gửi">❤️</button>
   </footer>
 
   <!-- Cài đặt -->
@@ -226,8 +260,8 @@
     <video id="cam-video" class="full-media mirror" autoplay playsinline muted></video>
     <img id="cam-preview-img" class="full-media" alt="Xem trước" />
     <div class="cam-top-bar">
-      <button type="button" class="cam-round-btn" id="cam-close-btn">✖️</button>
-      <button type="button" class="cam-round-btn" id="cam-flip-btn">🔄</button>
+      <button type="button" class="cam-round-btn" id="cam-close-btn" aria-label="Đóng camera">✖️</button>
+      <button type="button" class="cam-round-btn" id="cam-flip-btn" aria-label="Đổi camera">🔄</button>
     </div>
     <div class="overlay-bottom">
       <div class="cam-shutter-row" id="cam-shutter-row"><button type="button" id="cam-shutter-btn"></button></div>
@@ -238,12 +272,18 @@
     </div>
   </div>
 
+  <div id="lightbox" role="dialog" aria-label="Xem ảnh toàn màn hình">
+    <button type="button" id="lightbox-close" aria-label="Đóng ảnh">✖️</button>
+    <img id="lightbox-img" alt="Ảnh toàn màn hình" />
+    <a id="lightbox-save" href="#" download="metsegi-anh.jpg">⬇️ Lưu ảnh</a>
+  </div>
+
   <audio id="remote-audio" autoplay playsinline></audio>
 
   <!-- Gọi Thoại / Video -->
   <div id="call-overlay" class="full-overlay">
     <video id="remote-video" class="full-media" autoplay playsinline muted></video>
-    <button type="button" class="cam-round-btn" id="call-pip-btn" title="Thu nhỏ / PiP">⌄</button>
+    <button type="button" class="cam-round-btn" id="call-pip-btn" aria-label="Thu nhỏ cuộc gọi" title="Thu nhỏ / PiP">⌄</button>
     <div id="local-preview-wrap"><video id="local-video" class="mirror" autoplay playsinline muted></video></div>
     <div id="call-top-info">
       <div class="call-avatar-big" id="call-avatar-big">E</div>
@@ -252,24 +292,24 @@
     </div>
     <div class="overlay-bottom">
       <div class="call-controls" id="active-call-controls">
-        <button type="button" class="c-btn" id="flip-cam-btn">🔄</button>
-        <button type="button" class="c-btn" id="toggle-mic-btn">🎙️</button>
-        <button type="button" class="c-btn" id="toggle-cam-btn">📷</button>
-        <button type="button" class="c-btn end-call" id="hangup-btn">📵</button>
+        <button type="button" class="c-btn" id="flip-cam-btn" aria-label="Đổi camera gọi">🔄</button>
+        <button type="button" class="c-btn" id="toggle-mic-btn" aria-label="Bật tắt micro">🎙️</button>
+        <button type="button" class="c-btn" id="toggle-cam-btn" aria-label="Bật tắt camera">📷</button>
+        <button type="button" class="c-btn end-call" id="hangup-btn" aria-label="Kết thúc cuộc gọi">📵</button>
       </div>
       <div class="call-controls" id="incoming-call-controls" style="display:none;">
-        <button type="button" class="c-btn end-call" id="reject-call-btn">✖️</button>
-        <button type="button" class="c-btn accept-call" id="accept-call-btn">📞</button>
+        <button type="button" class="c-btn end-call" id="reject-call-btn" aria-label="Từ chối cuộc gọi">✖️</button>
+        <button type="button" class="c-btn accept-call" id="accept-call-btn" aria-label="Nghe cuộc gọi">📞</button>
       </div>
     </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, updateDoc, getDoc, runTransaction, query, orderBy, limitToLast, endBefore, onSnapshot, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, getDocs, deleteDoc, doc, setDoc, updateDoc, getDoc, runTransaction, query, orderBy, limitToLast, endBefore, onSnapshot, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const $ = id => document.getElementById(id);
-    const db = getFirestore(initializeApp({
+    const firebaseApp = initializeApp({
       apiKey: "AIzaSyC3F8UwljVUkAjV9FdnchYRjQgLdiYt_eA",
       authDomain: "message4703.firebaseapp.com",
       projectId: "message4703",
@@ -277,7 +317,14 @@
       messagingSenderId: "155410397895",
       appId: "1:155410397895:web:88b66b3b3320b7d1261ce2",
       measurementId: "G-4PKTYX0S89"
-    }));
+    });
+    let db;
+    try {
+      // Lưu cache offline: mở app nhanh, xem/gửi tin được khi mạng yếu (multi-tab an toàn)
+      db = initializeFirestore(firebaseApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+    } catch (e) {
+      db = getFirestore(firebaseApp);
+    }
     const messagesRef = collection(db, "messages");
     const roomDocRef = doc(db, "settings", "room");
     const tkbLockRef = doc(db, "settings", "tkb_lock");
@@ -286,6 +333,8 @@
     const MSG_LIMIT = 200;
     let currentRole = localStorage.getItem("chat_role") || "Anh";
     let liveMessages = [], olderMessages = [], allMessages = [];
+    let pendingMessages = []; // tin đang gửi / gửi lỗi (chưa có trên Firestore)
+    let firstSnapshotDone = false;
     let oldestDocSnap = null, hasMoreOlder = false, loadingOlder = false;
     let isInitialLoad = true, lastNotifiedMsgId = localStorage.getItem("last_notified_id") || "";
     let lastTkbNightSent = localStorage.getItem("tkb_sent_night23") || "";
@@ -553,8 +602,31 @@
       const box = $("messages-container");
       box.innerHTML = "";
       const lastMyIdx = allMessages.map(m => m.sender).lastIndexOf(currentRole);
+      $("chat-empty").style.display = (firstSnapshotDone && allMessages.length === 0 && pendingMessages.length === 0) ? "flex" : "none";
+
+      const dateLabel = d => {
+        const today = new Date(), yday = addDays(today, -1);
+        const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+        if (same(d, today)) return "Hôm nay";
+        if (same(d, yday)) return "Hôm qua";
+        const pad = n => String(n).padStart(2, "0");
+        return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+      };
+      let prevDateKey = "";
+      const maybeDivider = dateObj => {
+        if (!dateObj) return;
+        const key = `${dateObj.getFullYear()}-${dateObj.getMonth()}-${dateObj.getDate()}`;
+        if (key !== prevDateKey) {
+          prevDateKey = key;
+          const div = document.createElement("div");
+          div.className = "date-divider";
+          div.textContent = dateLabel(dateObj);
+          box.appendChild(div);
+        }
+      };
 
       allMessages.forEach((msg, i) => {
+        maybeDivider(msg.timestamp?.toDate ? msg.timestamp.toDate() : null);
         if (msg.sender === "SYSTEM" || msg.type === "schedule") {
           const lines = esc(msg.text || "").split("\n");
           const card = document.createElement("div");
@@ -586,6 +658,10 @@
           b.innerHTML = esc(txt).replace(/\n/g, "<br>");
         }
 
+        if (msg.type === "image" && msg.media) {
+          const imgEl = b.querySelector("img");
+          if (imgEl) { imgEl.loading = "lazy"; imgEl.onclick = ev => { ev.stopPropagation(); openLightbox(msg.media); }; }
+        }
         const meta = document.createElement("div");
         meta.className = "msg-meta" + (isMe && i === lastMyIdx ? " show-always" : "");
         meta.textContent = isMe && i === lastMyIdx ? `${msg.seen ? "Đã xem" : "Đã nhận"}${timeStr ? " • " + timeStr : ""}` : timeStr;
@@ -594,6 +670,39 @@
         line.appendChild(b);
         grp.appendChild(line);
         if (meta.textContent) grp.appendChild(meta);
+        box.appendChild(grp);
+      });
+      // Tin đang gửi / gửi lỗi hiển thị cuối danh sách
+      pendingMessages.forEach(p => {
+        maybeDivider(new Date(p.createdAt));
+        const grp = document.createElement("div");
+        grp.className = `msg-group me new-block ${p.state}`;
+        const line = document.createElement("div");
+        line.className = "bubble-line";
+        const b = document.createElement("div");
+        b.className = "bubble";
+        if (p.data.type === "image" && p.data.media) {
+          b.classList.add("media-bubble");
+          b.innerHTML = `<img src="${p.data.media}" alt="ảnh đang gửi"/>`;
+        } else {
+          const txt = p.data.text || "";
+          if (txt === "❤️") b.classList.add("heart-only");
+          b.innerHTML = esc(txt).replace(/\n/g, "<br>");
+        }
+        line.appendChild(b);
+        grp.appendChild(line);
+        const st = document.createElement("div");
+        st.className = "send-state" + (p.state === "failed" ? " error" : "");
+        if (p.state === "sending") {
+          st.textContent = "🕐 Đang gửi...";
+        } else {
+          st.innerHTML = "⚠️ Gửi thất bại ";
+          const rb = document.createElement("button");
+          rb.type = "button"; rb.className = "retry-btn"; rb.textContent = "Gửi lại";
+          rb.onclick = () => retryPending(p.localId);
+          st.appendChild(rb);
+        }
+        grp.appendChild(st);
         box.appendChild(grp);
       });
       chatBox.scrollTop = preserveScroll ? prevTop : chatBox.scrollHeight;
@@ -730,6 +839,7 @@
       }
     });
     onSnapshot(query(messagesRef, orderBy("timestamp", "asc"), limitToLast(MSG_LIMIT)), snap => {
+      if (!firstSnapshotDone) { firstSnapshotDone = true; $("chat-loading").style.display = "none"; $("chat-error").style.display = "none"; }
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       if (list.length === 0) {
         olderMessages = [];
@@ -760,7 +870,11 @@
       mergeMessages();
       renderMessages(!shouldScroll);
       markSeen();
+    }, err => {
+      // Lỗi tải tin (mất mạng/quyền): hiện trạng thái lỗi thay vì khung trắng
+      if (!firstSnapshotDone) { $("chat-loading").style.display = "none"; $("chat-error").style.display = "flex"; }
     });
+    $("chat-retry-btn").onclick = () => location.reload();
 
     // Bottom Sheet & Cài đặt
     const openSheet = () => { $("sheet-backdrop").style.display = "block"; setTimeout(() => { $("sheet-backdrop").style.opacity = "1"; $("settings-sheet").classList.add("open"); }, 10); };
@@ -801,7 +915,10 @@
     };
     $("remove-bg-btn").onclick = async () => { await updateRoom({ bgImage: "" }); closeSheet(); };
     $("clear-btn").onclick = async () => {
-      if (!confirm("Xóa sạch toàn bộ cuộc trò chuyện của cả 2 người?")) return;
+      if (!confirm(`⚠️ Xóa sạch TOÀN BỘ cuộc trò chuyện của cả 2 người (${allMessages.length} tin đang hiển thị, gồm cả tin cũ hơn)?\n\nLịch sử của cả Anh và Em sẽ mất vĩnh viễn, KHÔNG khôi phục được!`)) return;
+      const typed = prompt('Bước xác nhận cuối: gõ đúng chữ XOA (không dấu) rồi bấm OK để xóa vĩnh viễn:');
+      if (typed === null) return;
+      if (typed.trim().toUpperCase() !== "XOA") { alert("Chưa gõ đúng chữ XOA nên chưa xóa gì cả. ❤️"); return; }
       const snap = await getDocs(messagesRef);
       await Promise.all(snap.docs.map(d => deleteDoc(doc(db, "messages", d.id))));
       olderMessages = []; liveMessages = []; allMessages = []; oldestDocSnap = null; hasMoreOlder = false;
@@ -830,9 +947,25 @@
     };
 
     const sendPayload = async data => {
-      await addDoc(messagesRef, { sender: currentRole, seen: false, timestamp: serverTimestamp(), ...data });
-      updateRoom({ ["typing" + currentRole]: 0 });
-      pushNtfy(getName(currentRole), data.type === "image" ? "📷 Đã gửi một ảnh" : (data.text || "Tin nhắn mới"), 4);
+      const entry = { localId: "p" + Date.now() + Math.random().toString(36).slice(2, 7), data, state: "sending", createdAt: Date.now() };
+      pendingMessages.push(entry);
+      renderMessages(false);
+      try {
+        await addDoc(messagesRef, { sender: currentRole, seen: false, timestamp: serverTimestamp(), ...data });
+        pendingMessages = pendingMessages.filter(p => p.localId !== entry.localId);
+        renderMessages(false);
+        updateRoom({ ["typing" + currentRole]: 0 });
+        pushNtfy(getName(currentRole), data.type === "image" ? "📷 Đã gửi một ảnh" : (data.text || "Tin nhắn mới"), 4);
+      } catch (err) {
+        entry.state = "failed";
+        renderMessages(false);
+      }
+    };
+    const retryPending = localId => {
+      const entry = pendingMessages.find(p => p.localId === localId);
+      if (!entry || entry.state === "sending") return;
+      pendingMessages = pendingMessages.filter(p => p.localId !== localId);
+      sendPayload(entry.data);
     };
 
     const compressFile = (file, maxW, q, cb) => {
@@ -1139,6 +1272,51 @@
         } catch {}
       }
     });
+
+
+    // Bàn phím iOS: co khung theo visualViewport, tự cuộn xuống tin cuối khi focus
+    const scrollChatBottom = () => { const cb = $("chat-box"); cb.scrollTop = cb.scrollHeight; };
+    if (window.visualViewport) {
+      const fitViewport = () => { document.body.style.height = window.visualViewport.height + "px"; };
+      window.visualViewport.addEventListener("resize", () => { fitViewport(); scrollChatBottom(); });
+      fitViewport();
+    }
+    $("msg-input").addEventListener("focus", () => setTimeout(scrollChatBottom, 300));
+
+    // Lightbox xem ảnh toàn màn hình + pinch-zoom cơ bản
+    let lbScale = 1, lbLastDist = 0;
+    const openLightbox = src => {
+      lbScale = 1;
+      const img = $("lightbox-img");
+      img.src = src;
+      img.style.transform = "scale(1)";
+      $("lightbox-save").href = src;
+      $("lightbox").classList.add("open");
+    };
+    const closeLightbox = () => { $("lightbox").classList.remove("open"); $("lightbox-img").src = ""; };
+    $("lightbox-close").onclick = closeLightbox;
+    $("lightbox").addEventListener("click", e => { if (e.target === $("lightbox")) closeLightbox(); });
+    $("lightbox-img").addEventListener("dblclick", () => {
+      lbScale = lbScale > 1 ? 1 : 2;
+      $("lightbox-img").style.transform = `scale(${lbScale})`;
+    });
+    $("lightbox").addEventListener("touchmove", e => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (lbLastDist) {
+          lbScale = Math.min(4, Math.max(1, lbScale * (d / lbLastDist)));
+          $("lightbox-img").style.transform = `scale(${lbScale})`;
+        }
+        lbLastDist = d;
+      }
+    }, { passive: false });
+    $("lightbox").addEventListener("touchend", () => { lbLastDist = 0; });
+
+    // PWA: đăng ký service worker (cache app-shell, mở nhanh + offline)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    }
 
     applyUI();
     checkMorningAlarm();

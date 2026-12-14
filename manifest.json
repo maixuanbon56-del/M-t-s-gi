@@ -1,0 +1,20 @@
+{
+  "name": "Mét sê gi",
+  "short_name": "Mét sê gi",
+  "description": "Nhắn tin riêng cho Anh & Em",
+  "lang": "vi",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ff2d55",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
