@@ -14,8 +14,10 @@
   <style>
     :root { --theme-main: #0084ff; --theme-grad: linear-gradient(135deg, #0099ff, #0066ff); }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    html, body { background: #fff; height: 100%; height: 100dvh; overflow: hidden; }
-    body { display: flex; flex-direction: column; background-size: cover; background-position: center; background-repeat: no-repeat; }
+    html, body { background: #fff; height: 100%; overflow: hidden; }
+    /* Container chính cố định theo visual viewport: JS đặt height = visualViewport.height
+       và translateY(offsetTop) để footer luôn nằm ngay trên bàn phím iOS, header không bị đẩy mất. */
+    body { position: fixed; top: 0; left: 0; right: 0; height: 100%; height: 100dvh; display: flex; flex-direction: column; background-size: cover; background-position: center; background-repeat: no-repeat; will-change: transform, height; }
 
     /* Thông báo nổi */
     #inapp-toast { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 12px; right: 12px; background: rgba(28,28,30,.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: #fff; padding: 12px 16px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.28); z-index: 200; display: flex; align-items: center; gap: 12px; transform: translateY(-300%); opacity: 0; pointer-events: none; transition: transform .3s cubic-bezier(.2,.9,.3,1), opacity .25s; cursor: pointer; }
@@ -41,7 +43,7 @@
     .header-icon-btn:active { transform: scale(.92); }
 
     /* Chat */
-    #chat-box { flex: 1; overflow-y: auto; padding: 12px 12px 8px; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch; }
+    #chat-box { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 12px 8px; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch; }
     #load-more-btn { align-self: center; background: rgba(240,242,245,.94); color: var(--theme-main); border: 1px solid rgba(0,0,0,.08); border-radius: 16px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; margin: 2px 0 10px; cursor: pointer; display: none; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
     #load-more-btn:active { transform: scale(.96); }
     .msg-group { display: flex; flex-direction: column; margin-bottom: 2px; }
@@ -1274,14 +1276,23 @@
     });
 
 
-    // Bàn phím iOS: co khung theo visualViewport, tự cuộn xuống tin cuối khi focus
+    // Bàn phím iOS: body là container fixed; đặt height = visualViewport.height và
+    // dịch xuống đúng visualViewport.offsetTop (khoảng iOS tự pan trang khi bàn phím mở),
+    // đồng thời khóa cuộn trang về 0 — footer luôn nằm ngay trên bàn phím, không nhảy lên đỉnh.
     const scrollChatBottom = () => { const cb = $("chat-box"); cb.scrollTop = cb.scrollHeight; };
     if (window.visualViewport) {
-      const fitViewport = () => { document.body.style.height = window.visualViewport.height + "px"; };
-      window.visualViewport.addEventListener("resize", () => { fitViewport(); scrollChatBottom(); });
+      const vv = window.visualViewport;
+      const fitViewport = () => {
+        document.body.style.height = vv.height + "px";
+        document.body.style.transform = "translateY(" + vv.offsetTop + "px)";
+        if (window.scrollY !== 0) window.scrollTo(0, 0);
+      };
+      vv.addEventListener("resize", () => { fitViewport(); scrollChatBottom(); });
+      vv.addEventListener("scroll", fitViewport);
+      window.addEventListener("orientationchange", () => setTimeout(fitViewport, 100));
       fitViewport();
     }
-    $("msg-input").addEventListener("focus", () => setTimeout(scrollChatBottom, 300));
+    $("msg-input").addEventListener("focus", () => setTimeout(() => { window.scrollTo(0, 0); scrollChatBottom(); }, 300));
 
     // Lightbox xem ảnh toàn màn hình + pinch-zoom cơ bản
     let lbScale = 1, lbLastDist = 0;

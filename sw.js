@@ -1,5 +1,5 @@
 // Mét sê gi service worker: cache app-shell, network-first cho index.html
-const CACHE = "metsegi-v1";
+const CACHE = "metsegi-v2";
 const SHELL = ["./", "index.html", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", e => {
